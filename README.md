@@ -81,13 +81,21 @@ cp .env.example .env
 
 Configure `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `FLASK_SECRET_KEY`, and `INITIAL_ADMIN_PASSWORD`. Use a unique random Flask secret and a strong administrator password of at least 12 characters. Never commit `.env`.
 
-### 4. Run
+### 4. Back Up and Run
+
+Before the first run against an existing database, create a backup:
+
+```bash
+mysqldump -u YOUR_MYSQL_USER -p Addo_Mart_db > backup-before-auth-migration.sql
+```
+
+Then start the application:
 
 ```bash
 python app.py
 ```
 
-The startup initialization creates the login table if needed, upgrades legacy plaintext login passwords to Werkzeug hashes, and provisions/resets the administrator using the local `INITIAL_ADMIN_PASSWORD` value. Existing MySQL application tables must already be present.
+The startup initialization creates the login table if needed, upgrades legacy plaintext login passwords to Werkzeug hashes, and provisions/resets the administrator using the local `INITIAL_ADMIN_PASSWORD` value. That environment value is applied at each startup, so keep it private and consistent. Existing MySQL application tables must already be present.
 
 The development server normally listens on `http://127.0.0.1:5000`.
 
