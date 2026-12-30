@@ -21,6 +21,11 @@ import math
 import os
 from functools import wraps
 
+from dotenv import load_dotenv
+from werkzeug.security import check_password_hash, generate_password_hash
+
+load_dotenv()
+
 from flask import (
     Flask,
     render_template,
@@ -42,7 +47,9 @@ app = Flask(__name__)
 
 # Secret key needed for sessions (used to remember logged-in users).
 # For production, replace this with a random secure value.
-app.secret_key = "adora_gui_secret_key_change_me"
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
+if not app.secret_key or app.secret_key == "replace-with-a-unique-random-secret":
+    raise RuntimeError("Set a unique FLASK_SECRET_KEY in your local environment before starting Addo Mart.")
 
 # Number of records shown on one page of the table view.
 PAGE_SIZE = 10
@@ -153,14 +160,15 @@ def login():
         db = database.get_db()
         cursor = db.cursor(dictionary=True)
         cursor.execute(
-            "SELECT * FROM login WHERE username = %s AND password = %s",
-            (username, password),
+            "SELECT * FROM login WHERE username = %s",
+            (username,),
         )
         user = cursor.fetchone()
+        authenticated = bool(user and check_password_hash(user["password"], password))
         cursor.close()
         db.close()
 
-        if user:
+        if authenticated:
             session["username"] = user["username"]
             session["user_id"] = user["id"]
             session["role"] = user.get("role", "customer")
@@ -232,7 +240,7 @@ def register():
             # 1. Create the login account (role = customer).
             cursor.execute(
                 "INSERT INTO login (username, password, role) VALUES (%s, %s, %s)",
-                (username, password, "customer"),
+                (username, generate_password_hash(password), "customer"),
             )
             login_id = cursor.lastrowid
 
@@ -1219,5 +1227,5 @@ if __name__ == "__main__":
     # Prepare the database (create the login users table).
     database.init_database()
     # Run the development server with debug mode.
-    app.run(debug=True, port=5000)
+    app.run(debug=os.getenv("FLASK_DEBUG", "0").lower() in {"1", "true", "yes"}, port=5000)
 

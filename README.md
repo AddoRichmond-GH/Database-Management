@@ -1,340 +1,110 @@
-# Addo Mart Database Management System
+# Addo Mart — Database Management System
 
-A web-based **Database Management System (DBMS)** built with **Flask, Python, MySQL, HTML5, CSS3, and Jinja2**.
+Addo Mart is a Flask and MySQL application developed as a supermarket management and database coursework project. It combines a web interface with database-backed operations for common retail records and customer-facing workflows.
 
-The application provides a web interface for managing the **Addo Mart** supermarket database, allowing authenticated users to perform CRUD operations, search and filter records, manage relational data, and interact with multiple MySQL tables through a responsive interface.
+## Overview
 
-> **Project Type:** Database Management / Flask Web Application
-> **Database:** MySQL
-> **Backend:** Python + Flask
-> **Frontend:** HTML5 + CSS3 + Jinja2
+The application connects to an existing MySQL database and provides a browser-based interface for managing records. The project includes login and customer registration, a storefront, order-related pages, and administrative data-management views.
 
----
+## Managed Data
 
-## Features
+The application includes schema definitions and management views for:
 
-### Authentication
+- Customer information
+- Employees
+- Suppliers
+- Products
+- Orders
+- Order details
 
-* User login system backed by MySQL.
-* Session-based authentication.
-* Protected application routes.
-* Logout functionality.
+The schema module also supports reading table metadata from MySQL for tables outside the predefined list.
 
-### Dashboard
+## Technology Stack
 
-The dashboard provides an overview of the database, including:
+- Python
+- Flask
+- MySQL Connector/Python
+- MySQL
+- HTML and CSS templates
+- Werkzeug password hashing
+- python-dotenv for local environment configuration
 
-* Number of database tables
-* Total number of records
-* Largest table
-* Database connection status
-* Recent activity
-* Quick access to database tables
-
-### Database Management
-
-Users can manage records across the application's database tables through the web interface.
-
-Supported operations include:
-
-* **Create** — Add new records
-* **Read** — View existing records
-* **Update** — Edit records
-* **Delete** — Remove records
-* **Search** — Find records using search and filtering functionality
-* **Pagination** — Display records in manageable pages
-
-### Relational Database Support
-
-The application supports relationships between tables through foreign keys.
-
-Related records can be displayed using meaningful values rather than only raw foreign-key IDs.
-
-### User Interface
-
-* Custom HTML and CSS
-* Responsive layouts
-* No Bootstrap or external CSS framework
-* Jinja2 templates
-* Clean database-management interface
-
----
-
-## Technologies Used
-
-| Technology                 | Purpose                     |
-| -------------------------- | --------------------------- |
-| **Python**                 | Application programming     |
-| **Flask**                  | Web framework               |
-| **MySQL**                  | Relational database         |
-| **mysql-connector-python** | MySQL database connectivity |
-| **HTML5**                  | Frontend structure          |
-| **CSS3**                   | Frontend styling            |
-| **Jinja2**                 | Server-side templating      |
-
----
-
-## Database Structure
-
-The Addo Mart database contains the following main tables:
-
-| Table                  | Primary Key       | Purpose                       |
-| ---------------------- | ----------------- | ----------------------------- |
-| `Customer_information` | `Customer_id`     | Stores customer information   |
-| `Employee`             | `Employee_id`     | Stores employee information   |
-| `Suppliers`            | `Supplier_id`     | Stores supplier information   |
-| `Products`             | `Product_id`      | Stores product information    |
-| `Orders`               | `Order_id`        | Stores customer orders        |
-| `OrderDetails`         | `OrderDetails_id` | Stores individual order items |
-
-### Relationships
-
-```text
-Suppliers
-    |
-    └── Products
-          |
-          └── OrderDetails
-                    |
-                    └── Orders
-                          |
-                          └── Customer_information
-```
-
-The database uses primary keys and foreign keys to maintain relationships between related records.
-
----
-
-## Project Structure
+## Repository Structure
 
 ```text
 Database-Management/
-|
-├── app.py
-├── database.py
-├── models.py
+├── app.py              # Flask routes, authentication and management UI
+├── database.py         # MySQL connection and initialization
+├── models.py           # Known table metadata and relationship definitions
 ├── requirements.txt
-├── README.md
-|
-├── static/
-|   └── style.css
-|
-└── templates/
-    ├── login.html
-    ├── dashboard.html
-    ├── tables.html
-    ├── add_record.html
-    └── edit_record.html
+├── .env.example
+├── static/             # Images and stylesheets
+├── templates/          # Login, registration, storefront and management pages
+└── README.md
 ```
 
-`__pycache__/` and other generated Python files are excluded from version control.
+## Local Setup
 
----
+### 1. Requirements
 
-## Installation
+- Python 3.10+
+- MySQL Server
+- The existing `Addo_Mart_db` database and its application tables
 
-### 1. Clone the Repository
+### 2. Install
 
 ```bash
 git clone https://github.com/AddoRichmond-GH/Database-Management.git
-```
-
-Navigate into the project:
-
-```bash
 cd Database-Management
+python -m venv .venv
 ```
 
-### 2. Create a Virtual Environment
+Activate the environment and install dependencies:
 
 ```bash
-python -m venv venv
-```
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
 
-Activate it on Windows:
+# Linux/macOS
+source .venv/bin/activate
 
-```bash
-venv\Scripts\activate
-```
-
-### 3. Install Dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure MySQL
+### 3. Configure Environment
 
-Create or import the `Addo_Mart_db` database into your local MySQL server.
+Copy `.env.example` to `.env` and replace every placeholder:
 
-Configure the database connection in `database.py` using your own local MySQL credentials.
+```bash
+cp .env.example .env
+```
 
-Do not commit real passwords, API keys, or other sensitive credentials to GitHub.
+Configure `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `FLASK_SECRET_KEY`, and `INITIAL_ADMIN_PASSWORD`. Use a unique random Flask secret and a strong administrator password of at least 12 characters. Never commit `.env`.
 
-### 5. Start the Application
+### 4. Run
 
 ```bash
 python app.py
 ```
 
-The application should start on:
+The startup initialization creates the login table if needed, upgrades legacy plaintext login passwords to Werkzeug hashes, and provisions/resets the administrator using the local `INITIAL_ADMIN_PASSWORD` value. Existing MySQL application tables must already be present.
 
-```text
-http://127.0.0.1:5000
-```
+The development server normally listens on `http://127.0.0.1:5000`.
 
-Open that address in your browser.
+## Authentication and Security
 
----
+- Login passwords are stored as Werkzeug password hashes.
+- Legacy plaintext values in the login table are upgraded to password hashes during initialization.
+- No built-in administrator password is embedded in the application source.
+- Database connection values and Flask session secrets are read from environment configuration.
+- Set `FLASK_DEBUG=0` outside local development.
 
-## Security Considerations
+If the old default administrator password was ever used, treat it as compromised and replace it with a unique value in your private `.env` file. Do not reuse passwords from other accounts.
 
-The application includes several security-conscious practices:
+## Project Status and Limitations
 
-* Parameterized SQL queries are used for database operations.
-* Authentication is required before accessing protected routes.
-* Database credentials are kept out of the public repository.
-* A Flask secret key is used for session management.
-
-### Current Limitations
-
-This is primarily a learning and demonstration project, so additional security improvements would be required before production deployment.
-
-Examples include:
-
-* Hashing user passwords using `werkzeug.security` or `bcrypt`
-* Using environment variables for secrets
-* Implementing stronger password policies
-* Adding CSRF protection
-* Improving session security
-* Adding role-based access control
-* Applying additional input validation
-* Using a production-grade deployment configuration
-
----
-
-## Application Architecture
-
-### `app.py`
-
-The main Flask application.
-
-Responsible for:
-
-* Routing
-* Authentication flow
-* Dashboard
-* CRUD operations
-* Search and pagination
-* Form processing
-* Session handling
-
-### `database.py`
-
-Responsible for database connectivity and database initialization.
-
-Main responsibilities include:
-
-* MySQL connection configuration
-* Creating database connections
-* Initializing authentication-related database structures
-* Retrieving database table information
-
-### `models.py`
-
-Contains the application's table schema definitions.
-
-This provides a centralized location for:
-
-* Column definitions
-* Primary keys
-* Foreign keys
-* Input types
-* Table relationships
-
-### `templates/`
-
-Contains the Jinja2 HTML templates used by the Flask application.
-
-### `static/style.css`
-
-Contains the application's custom CSS styling.
-
----
-
-## CRUD Operations
-
-The application implements the four fundamental database operations:
-
-| Operation  | Description                  |
-| ---------- | ---------------------------- |
-| **Create** | Add new database records     |
-| **Read**   | Retrieve and display records |
-| **Update** | Modify existing records      |
-| **Delete** | Remove records               |
-
-Example routes include:
-
-```text
-GET/POST /                       → Login
-GET      /logout                 → Logout
-GET      /dashboard              → Dashboard
-GET      /table/<table>          → View records
-GET/POST /table/<table>/add      → Add record
-GET/POST /table/<table>/edit/... → Edit record
-POST     /table/<table>/delete   → Delete record
-```
-
----
-
-## What I Learned
-
-This project provided practical experience with:
-
-* Relational database design
-* MySQL
-* SQL queries
-* Primary and foreign keys
-* CRUD operations
-* Python
-* Flask
-* Jinja2
-* HTML and CSS
-* Database connectivity
-* Authentication
-* Web application structure
-* Parameterized SQL queries
-* Git and GitHub
-
----
-
-## Future Improvements
-
-Potential improvements for future versions include:
-
-* Password hashing
-* Role-based user permissions
-* Database analytics and charts
-* Advanced filtering
-* CSV/Excel export
-* Improved mobile responsiveness
-* CSRF protection
-* Cloud deployment
-* Automated testing
-* Audit logs
-
----
+This is a learning/coursework application, not a production-ready retail platform. A fresh database setup, regression testing, role/authorization review, and validation of the password migration are required before real deployment. The application expects the existing Addo Mart database schema and does not create the entire supermarket database from scratch.
 
 ## Author
 
-**Richmond Addo**
-
-Cybersecurity Student | Python Developer | Database and Web Application Enthusiast
-
-GitHub: [AddoRichmond-GH](https://github.com/AddoRichmond-GH)
-
----
-
-## License
-
-This project was created for educational and demonstration purposes.
+Richmond Addo — [GitHub](https://github.com/AddoRichmond-GH)

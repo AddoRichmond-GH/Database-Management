@@ -10,17 +10,23 @@ authenticate to use the GUI.
 Adjust the DB_CONFIG dictionary below to match your own MySQL setup.
 """
 
+import os
+
 import mysql.connector
+from werkzeug.security import generate_password_hash
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # ---------------------------------------------------------------------------
 # DATABASE CONNECTION CONFIGURATION
 # Change these values to match your local MySQL server.
 # ---------------------------------------------------------------------------
 DB_CONFIG = {
-    "host": "",          # Your MySQL host (usually localhost)
-    "user": "",               # Your MySQL username
-    "password": "",       # Your MySQL password
-    "database": "",   # The EXISTING database to manage
+    "host": os.getenv("MYSQL_HOST"),
+    "user": os.getenv("MYSQL_USER"),
+    "password": os.getenv("MYSQL_PASSWORD"),
+    "database": os.getenv("MYSQL_DATABASE", "Addo_Mart_db"),
 }
 
 
@@ -31,6 +37,9 @@ def get_db():
     Returns a mysql.connector.connection object that the caller must close.
     Each request creates a fresh connection so we avoid threading issues.
     """
+    missing = [key for key, value in DB_CONFIG.items() if not value]
+    if missing:
+        raise RuntimeError("Set the following database environment variables: " + ", ".join(missing))
     return mysql.connector.connect(**DB_CONFIG)
 
 
@@ -42,7 +51,7 @@ def init_database():
     2. Make sure the 'role' column exists (admin / customer).
     3. Ensure the Customer_information table has a 'login_id' column used to
        link a customer account to their customer record.
-    4. Insert a default admin user (admin / admin123) the first time.
+    4. Hash legacy plaintext passwords and provision the admin from environment configuration.
 
     This function is called once when the Flask app starts.
     """
@@ -89,18 +98,28 @@ def init_database():
             "ALTER TABLE Customer_information ADD COLUMN login_id INT NULL"
         )
 
-    # Ensure the default admin user exists with the 'admin' role.
-    # This handles both a fresh database and one where the admin row was
-    # created before the role column existed (which would default to 'customer').
+    # Upgrade any legacy plaintext passwords to Werkzeug password hashes.
+    cursor.execute("SELECT id, password FROM login")
+    for user_id, stored_password in cursor.fetchall():
+        if not str(stored_password).startswith(("scrypt:", "pbkdf2:")):
+            cursor.execute(
+                "UPDATE login SET password = %s WHERE id = %s",
+                (generate_password_hash(str(stored_password)), user_id),
+            )
+
+    # Bootstrap/reset the administrator from a local environment variable.
+    # There is deliberately no built-in/default administrator password.
+    initial_admin_password = os.getenv("INITIAL_ADMIN_PASSWORD")
+    if not initial_admin_password or len(initial_admin_password) < 12:
+        raise RuntimeError("Set INITIAL_ADMIN_PASSWORD to a unique password of at least 12 characters in your local environment.")
     cursor.execute(
         """
         INSERT INTO login (username, password, role)
         VALUES (%s, %s, %s)
-        ON DUPLICATE KEY UPDATE role = 'admin'
+        ON DUPLICATE KEY UPDATE password = VALUES(password), role = 'admin'
         """,
-        ("admin", "admin123", "admin"),
+        ("admin", generate_password_hash(initial_admin_password), "admin"),
     )
-    print("Default admin ensured -> username: admin, password: admin123, role: admin")
 
     db.commit()
     cursor.close()
